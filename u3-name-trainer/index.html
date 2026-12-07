@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expressions with NAME · B1+</title>
+<style>
+  :root{
+    --ink:#1f2430; --muted:#6b7280; --line:#e5e7eb; --bg:#f7f7f5;
+    --accent:#f5c518; --accent-soft:#fff6d1;
+    --ok:#16a34a; --ok-soft:#e8f7ee; --bad:#dc2626; --bad-soft:#fdecec;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.45}
+  header{background:#fff;border-bottom:1px solid var(--line);padding:18px 16px 0}
+  .wrap{max-width:820px;margin:0 auto}
+  h1{margin:0 0 4px;font-size:24px}
+  h1 span{background:var(--accent);padding:0 8px;border-radius:6px}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:14px}
+  nav{display:flex;gap:6px;flex-wrap:wrap}
+  nav button{border:0;background:none;padding:10px 14px;font-size:15px;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;font-weight:600}
+  nav button.active{color:var(--ink);border-bottom-color:var(--accent)}
+  nav .badge{font-size:12px;color:var(--ok);margin-left:4px}
+  main{padding:22px 16px 60px}
+  section{display:none}
+  section.active{display:block}
+  .task{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:15px}
+  .task b{display:block;margin-bottom:2px}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 16px;font-size:15px;cursor:pointer;font-weight:600;color:var(--ink)}
+  .btn:hover{border-color:#cfd3da}
+  .btn.primary{background:var(--accent);border-color:var(--accent)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .row{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+
+  /* Flashcards */
+  .scene{perspective:1200px;max-width:560px;margin:0 auto 16px;height:330px}
+  .card{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d;cursor:pointer}
+  .card.flipped{transform:rotateY(180deg)}
+  .card .back{pointer-events:none}
+  .card.flipped .back{pointer-events:auto}
+  .card.flipped .front{pointer-events:none}
+  .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 24px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.05)}
+  .front{border-top:6px solid var(--accent)}
+  .back{transform:rotateY(180deg);border-top:6px solid var(--accent);justify-content:flex-start;padding-top:30px}
+  .expr{font-size:30px;font-weight:700;margin:0 0 14px}
+  .hint{color:var(--muted);font-size:13px;margin-top:14px}
+  .def{font-size:19px;margin:6px 0 16px}
+  .ex{font-size:16px;color:#374151;background:var(--bg);border-radius:10px;padding:10px 12px;font-style:italic}
+  .ex .hl{font-style:normal;font-weight:700;background:var(--accent-soft);padding:0 3px;border-radius:4px}
+  .say{border:0;background:var(--accent-soft);border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer}
+  .say.small{width:32px;height:32px;font-size:15px;vertical-align:middle;margin-left:6px}
+  .ru{position:absolute;right:14px;bottom:14px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;font-weight:700;font-size:13px;cursor:pointer;color:var(--ink)}
+  .ru.on{background:var(--accent);border-color:var(--accent)}
+  .rutext{margin-top:12px;font-size:16px;color:#1d4ed8;min-height:22px}
+  .counter{text-align:center;color:var(--muted);font-size:14px;margin-bottom:10px}
+
+  /* Comment box */
+  .comment{margin-top:12px;padding:10px 14px;border-radius:10px;font-size:15px;display:none}
+  .comment.ok{display:block;background:var(--ok-soft);color:#14532d}
+  .comment.bad{display:block;background:var(--bad-soft);color:#7f1d1d}
+
+  /* Match */
+  .match{display:grid;grid-template-columns:1fr 1.5fr;gap:14px}
+  .col{display:flex;flex-direction:column;gap:8px}
+  .item{background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;text-align:left;cursor:pointer;color:var(--ink)}
+  .item.expr-i{font-weight:700}
+  .item.sel{border-color:var(--accent);background:var(--accent-soft)}
+  .item.done{border-color:var(--ok);background:var(--ok-soft);cursor:default;color:#14532d}
+  .item.wrong{border-color:var(--bad);background:var(--bad-soft);animation:shake .3s}
+  @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+  @media(max-width:620px){.match{grid-template-columns:1fr}.expr{font-size:25px}.scene{height:360px}}
+
+  /* Questions */
+  .q{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+  .q .num{color:var(--muted);font-weight:700;margin-right:6px}
+  .q .sent{font-size:17px;margin-bottom:10px}
+  .gap{display:inline-block;min-width:90px;border-bottom:2px solid #9ca3af;margin:0 3px}
+  .opts{display:flex;gap:8px;flex-wrap:wrap}
+  .opt{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-size:15px;cursor:pointer;color:var(--ink)}
+  .opt.right{border-color:var(--ok);background:var(--ok-soft);color:#14532d;font-weight:700}
+  .opt.wrongc{border-color:var(--bad);background:var(--bad-soft);color:#7f1d1d}
+  .opt:disabled{cursor:default}
+  .write{display:flex;gap:8px;flex-wrap:wrap}
+  .write input{flex:1;min-width:200px;font-size:16px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px}
+  .write input.okin{border-color:var(--ok);background:var(--ok-soft)}
+  .write input.badin{border-color:var(--bad);background:var(--bad-soft)}
+  .bank{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .bank span{background:var(--accent-soft);border-radius:8px;padding:4px 10px;font-size:14px;font-weight:600}
+  .score{text-align:center;font-size:18px;font-weight:700;margin:18px 0 8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Expressions with <span>NAME</span></h1>
+    <div class="sub">Level B1+ · 8 expressions · Cards → Match → Choose → Write</div>
+    <nav id="tabs">
+      <button data-t="cards" class="active">1. Cards</button>
+      <button data-t="match">2. Match <span class="badge" id="b-match"></span></button>
+      <button data-t="choose">3. Choose <span class="badge" id="b-choose"></span></button>
+      <button data-t="write">4. Write <span class="badge" id="b-write"></span></button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- 1. CARDS -->
+  <section id="cards" class="active">
+    <div class="task"><b>Learn the expressions.</b>Listen 🔊, say the expression, then tap the card to see what it means. RU — перевод на русский.</div>
+    <div class="counter" id="cnt"></div>
+    <div class="scene">
+      <div class="card" id="card">
+        <div class="face front">
+          <p class="expr" id="f-expr"></p>
+          <button class="say" id="f-say" aria-label="Listen">🔊</button>
+          <div class="hint">Tap the card to flip</div>
+        </div>
+        <div class="face back">
+          <div class="def" id="b-def"></div>
+          <div class="ex" id="b-ex"></div>
+          <div style="margin-top:10px"><button class="say small" id="b-say" aria-label="Listen to the example">🔊</button></div>
+          <div class="rutext" id="b-ru"></div>
+          <button class="ru" id="ru-btn">RU</button>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn" id="prev">← Back</button>
+      <button class="btn" id="next">Next →</button>
+    </div>
+    <div class="row" style="margin-top:18px"><button class="btn primary" data-go="match">Start the exercises →</button></div>
+  </section>
+
+  <!-- 2. MATCH -->
+  <section id="match">
+    <div class="task"><b>Match the expressions with their meanings.</b>Tap an expression on the left, then its meaning on the right.</div>
+    <div class="match">
+      <div class="col" id="m-left"></div>
+      <div class="col" id="m-right"></div>
+    </div>
+    <div class="comment" id="m-comment"></div>
+    <div class="score" id="m-score"></div>
+    <div class="row"><button class="btn primary" data-go="choose" id="m-next" style="display:none">Next exercise →</button></div>
+  </section>
+
+  <!-- 3. CHOOSE -->
+  <section id="choose">
+    <div class="task"><b>Choose the correct expression.</b>Read the sentence and pick the expression that fits.</div>
+    <div id="c-list"></div>
+    <div class="score" id="c-score"></div>
+    <div class="row"><button class="btn primary" data-go="write" id="c-next" style="display:none">Next exercise →</button></div>
+  </section>
+
+  <!-- 4. WRITE -->
+  <section id="write">
+    <div class="task"><b>Complete the sentences.</b>Use the expressions from the box. Change the form if necessary (tense, pronoun, singular/plural).
+      <div class="bank" id="w-bank"></div>
+    </div>
+    <div id="w-list"></div>
+    <div class="score" id="w-score"></div>
+  </section>
+</main>
+
+<script>
+const E = [
+  {en:"a big name", say:"a big name", key:"a big name",
+   def:"a very famous and important person in a particular area (sport, music, business…)",
+   ex:"She is a big name in the fashion world.",
+   ru:"громкое имя, знаменитость, известная фигура"},
+  {en:"call somebody names", say:"call somebody names", key:"called him names",
+   def:"to say rude, unkind words to or about somebody to insult them",
+   ex:"Some older boys called him names, and he went home in tears.",
+   ru:"обзывать кого-то"},
+  {en:"a stage name", say:"a stage name", key:"stage name",
+   def:"what an actor or singer is called professionally, instead of what they were called at birth",
+   ex:"Freddie Mercury was a stage name – he was born Farrokh Bulsara.",
+   ru:"сценическое имя, псевдоним"},
+  {en:"you name it", say:"you name it", key:"you name it",
+   def:"anything and everything you can think of (often at the end of a list)",
+   ex:"Pizza, sushi, burgers, pancakes – you name it, my dad can cook it.",
+   ru:"всё что угодно; что ни назови"},
+  {en:"what's-his-name / what's-her-name", say:"what's his name, what's her name", key:"what's-her-name",
+   def:"words you use for a person when you can't remember or don't know what they are called",
+   ex:"I saw what's-her-name from the dance club at the shopping centre.",
+   ru:"как его (её) там; этот, как его"},
+  {en:"name the day", say:"name the day", key:"named the day",
+   def:"to decide on the date of a wedding",
+   ex:"They got engaged a year ago, but they still haven't named the day.",
+   ru:"назначить день свадьбы"},
+  {en:"the name of the game", say:"the name of the game", key:"the name of the game",
+   def:"the most important thing or the main aim in an activity",
+   ex:"In football, scoring goals is the name of the game.",
+   ru:"главное, самое важное; суть дела"},
+  {en:"make a name for yourself", say:"make a name for yourself", key:"made a name for himself",
+   def:"to become well known and respected because of your work or achievements",
+   ex:"He made a name for himself as a young chess champion.",
+   ru:"сделать себе имя, прославиться"}
+];
+
+/* ---------- speech ---------- */
+let voice = null;
+function pickVoice(){
+  const vs = speechSynthesis.getVoices();
+  voice = vs.find(v=>v.lang==="en-GB") || vs.find(v=>v.lang && v.lang.startsWith("en")) || null;
+}
+if ("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(t){
+  if(!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t);
+  u.lang = "en-GB"; u.rate = 0.9; if(voice) u.voice = voice;
+  speechSynthesis.speak(u);
+}
+
+/* ---------- tabs ---------- */
+function go(t){
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active", b.dataset.t===t));
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("active", s.id===t));
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.t));
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+
+const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+
+/* ---------- 1. cards ---------- */
+let ci = 0;
+const card = document.getElementById("card");
+function showCard(){
+  const e = E[ci];
+  card.classList.remove("flipped");
+  document.getElementById("cnt").textContent = `Card ${ci+1} of ${E.length}`;
+  document.getElementById("f-expr").textContent = e.en;
+  document.getElementById("b-def").textContent = e.def;
+  const exHtml = esc(e.ex).replace(esc(e.key), `<span class="hl">${esc(e.key)}</span>`);
+  document.getElementById("b-ex").innerHTML = exHtml;
+  document.getElementById("b-ru").textContent = "";
+  document.getElementById("ru-btn").classList.remove("on");
+  document.getElementById("prev").disabled = ci===0;
+  document.getElementById("next").disabled = ci===E.length-1;
+}
+card.onclick = () => card.classList.toggle("flipped");
+document.getElementById("f-say").onclick = ev => { ev.stopPropagation(); speak(E[ci].say); };
+document.getElementById("b-say").onclick = ev => { ev.stopPropagation(); speak(E[ci].ex); };
+document.getElementById("ru-btn").onclick = ev => {
+  ev.stopPropagation();
+  const b = ev.currentTarget, r = document.getElementById("b-ru");
+  const on = !b.classList.contains("on");
+  b.classList.toggle("on", on);
+  r.textContent = on ? E[ci].ru : "";
+};
+document.getElementById("prev").onclick = () => { if(ci>0){ci--;showCard();} };
+document.getElementById("next").onclick = () => { if(ci<E.length-1){ci++;showCard();} };
+showCard();
+
+/* ---------- 2. match ---------- */
+let mSel = null, mDone = 0, mErr = 0;
+const mL = document.getElementById("m-left"), mR = document.getElementById("m-right"), mC = document.getElementById("m-comment");
+shuffle(E.map((e,i)=>i)).forEach(i=>{
+  const b = document.createElement("button");
+  b.className = "item expr-i"; b.textContent = E[i].en; b.dataset.i = i;
+  b.onclick = () => { if(b.classList.contains("done")) return;
+    mL.querySelectorAll(".item").forEach(x=>x.classList.remove("sel")); b.classList.add("sel"); mSel = i; speak(E[i].say); };
+  mL.appendChild(b);
+});
+shuffle(E.map((e,i)=>i)).forEach(i=>{
+  const b = document.createElement("button");
+  b.className = "item"; b.textContent = E[i].def; b.dataset.i = i;
+  b.onclick = () => {
+    if(b.classList.contains("done")) return;
+    if(mSel===null){ mC.className="comment bad"; mC.textContent="Сначала выбери выражение слева, а потом его значение справа."; return; }
+    const left = mL.querySelector(`[data-i="${mSel}"]`);
+    if(mSel===i){
+      left.classList.remove("sel"); left.classList.add("done"); b.classList.add("done");
+      mDone++;
+      mC.className="comment ok";
+      mC.textContent = `Верно! «${E[i].en}» — ${E[i].ru}.`;
+      mSel = null;
+      if(mDone===E.length){
+        document.getElementById("m-score").textContent = `Готово! Ошибок: ${mErr}`;
+        document.getElementById("b-match").textContent = "✓";
+        document.getElementById("m-next").style.display = "";
+      }
+    } else {
+      mErr++;
+      b.classList.add("wrong"); setTimeout(()=>b.classList.remove("wrong"),600);
+      mC.className="comment bad";
+      mC.textContent = `Не подходит. «${E[mSel].en}» значит «${E[mSel].ru}», а это определение описывает другое выражение. Попробуй ещё раз.`;
+    }
+  };
+  mR.appendChild(b);
+});
+
+/* ---------- 3. choose ---------- */
+const C = [
+  {s:"Lady Gaga isn't her real name – it's her ___.", o:["big name","stage name","name of the game"], a:1,
+   ru:"Stage name — сценический псевдоним. В предложении противопоставлены настоящее имя (real name) и имя для сцены."},
+  {s:"At the party they had pizza, sushi, burgers, ice cream – ___!", o:["you name it","what's-his-name","name the day"], a:0,
+   ru:"You name it ставят в конце перечисления: «и всё, что только можно назвать»."},
+  {s:"The new boy was upset because two older students ___ in the playground.", o:["named the day","made a name for himself","called him names"], a:2,
+   ru:"Call somebody names — обзывать. Мальчик расстроен, потому что его обзывали."},
+  {s:"In basketball, being tall is ___ – tall players have a big advantage.", o:["the name of the game","a stage name","you name it"], a:0,
+   ru:"The name of the game — главное, самое важное в каком-то деле. В баскетболе главное — рост."},
+  {s:"Oh look, it's ___ from the café! I can never remember what he's called.", o:["what's-her-name","what's-his-name","a big name"], a:1,
+   ru:"Говорящий не помнит, как зовут мужчину (he’s called) → what's-his-name. Для женщины было бы what's-her-name."},
+  {s:"They got engaged last summer, and now they've finally ___: the wedding is on 14 June.", o:["called them names","named the day","made a name for themselves"], a:1,
+   ru:"Name the day — назначить день свадьбы. Здесь Present Perfect: have named the day."},
+  {s:"She started with a small YouTube channel and soon ___ as a science blogger.", o:["made a name for herself","named the day","called her names"], a:0,
+   ru:"Make a name for yourself — прославиться благодаря своей работе. Прошедшее время made и местоимение herself (она)."},
+  {s:"Messi is one of the ___ in world football.", o:["stage names","names of the game","biggest names"], a:2,
+   ru:"A big name — знаменитость. После one of the… нужна превосходная степень и множественное число: one of the biggest names."}
+];
+let cAns = 0, cOk = 0;
+const cList = document.getElementById("c-list");
+C.forEach((q,qi)=>{
+  const d = document.createElement("div"); d.className="q";
+  d.innerHTML = `<div class="sent"><span class="num">${qi+1}</span>${esc(q.s).replace("___",'<span class="gap"></span>')}</div><div class="opts"></div><div class="comment"></div>`;
+  const opts = d.querySelector(".opts"), com = d.querySelector(".comment");
+  q.o.forEach((t,oi)=>{
+    const b = document.createElement("button"); b.className="opt"; b.textContent=t;
+    b.onclick = () => {
+      opts.querySelectorAll("button").forEach(x=>x.disabled=true);
+      opts.children[q.a].classList.add("right");
+      d.querySelector(".gap").textContent = q.o[q.a];
+      if(oi===q.a){ cOk++; com.className="comment ok"; com.textContent="Верно! "+q.ru; }
+      else { b.classList.add("wrongc"); com.className="comment bad"; com.textContent=`Неверно, правильный ответ — «${q.o[q.a]}». `+q.ru; }
+      cAns++;
+      if(cAns===C.length){
+        document.getElementById("c-score").textContent = `Результат: ${cOk} из ${C.length}`;
+        document.getElementById("b-choose").textContent = "✓";
+        document.getElementById("c-next").style.display = "";
+      }
+    };
+    opts.appendChild(b);
+  });
+  cList.appendChild(d);
+});
+
+/* ---------- 4. write ---------- */
+const W = [
+  {s:"My grandfather ___ as a doctor in our town – everyone knows and respects him.",
+   a:["made a name for himself","has made a name for himself"],
+   ru:"Нужна форма прошедшего времени (made или has made), а yourself меняется на himself, потому что речь о дедушке."},
+  {s:"Please don't ___! It really hurts my feelings.",
+   a:["call me names"],
+   ru:"Схема: call + кого-то + names → call me names. Names всегда во множественном числе."},
+  {s:"Have Tom and Ella ___ yet? I need to know when the wedding is.",
+   a:["named the day"],
+   ru:"Have … yet → Present Perfect, поэтому нужна третья форма: named the day."},
+  {s:"When he started rapping, he chose the ___ 'Lil Rocket'.",
+   a:["stage name"],
+   ru:"Stage name — сценический псевдоним. Артикль the уже стоит в предложении."},
+  {s:"I love all kinds of sport – football, tennis, swimming, ___.",
+   a:["you name it"],
+   ru:"You name it закрывает перечисление: «и всё, что угодно»."},
+  {s:"In exams, good time management is ___.",
+   a:["the name of the game"],
+   ru:"The name of the game — главное. Выражение неизменное, артикль the обязателен."},
+  {s:"She has worked with lots of ___ in Hollywood.",
+   a:["big names"],
+   ru:"После lots of нужно множественное число: big names."},
+  {s:"I met ___ – you know, that tall girl from your class – at the cinema.",
+   a:["what's-her-name","what's her name"],
+   ru:"Речь о девушке (girl), поэтому what's-her-name."}
+];
+const norm = s => s.toLowerCase().replace(/[’‘`']/g,"").replace(/[-–—]/g," ").replace(/[.,!?;:"«»]/g,"").replace(/\s+/g," ").trim();
+document.getElementById("w-bank").innerHTML = E.map(e=>`<span>${esc(e.en)}</span>`).join("");
+let wAns = 0, wOk = 0;
+const wList = document.getElementById("w-list");
+W.forEach((q,qi)=>{
+  const d = document.createElement("div"); d.className="q";
+  d.innerHTML = `<div class="sent"><span class="num">${qi+1}</span>${esc(q.s).replace("___",'<span class="gap"></span>')}</div>
+    <div class="write"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type the expression…"><button class="btn primary">Check</button></div>
+    <div class="comment"></div>`;
+  const inp = d.querySelector("input"), btn = d.querySelector("button"), com = d.querySelector(".comment");
+  const check = () => {
+    if(!inp.value.trim()){ com.className="comment bad"; com.textContent="Впиши выражение в поле, а потом нажми Check."; return; }
+    const ok = q.a.some(x=>norm(x)===norm(inp.value));
+    inp.disabled = true; btn.disabled = true;
+    d.querySelector(".gap").textContent = q.a[0];
+    if(ok){ wOk++; inp.classList.add("okin"); com.className="comment ok"; com.textContent="Верно! "+q.ru; }
+    else { inp.classList.add("badin"); com.className="comment bad"; com.textContent=`Неверно, правильный ответ — «${q.a[0]}». `+q.ru; }
+    wAns++;
+    if(wAns===W.length){
+      document.getElementById("w-score").textContent = `Результат: ${wOk} из ${W.length}`;
+      document.getElementById("b-write").textContent = "✓";
+    }
+  };
+  btn.onclick = check;
+  inp.addEventListener("keydown", e=>{ if(e.key==="Enter") check(); });
+  wList.appendChild(d);
+});
+</script>
+</body>
+</html>
