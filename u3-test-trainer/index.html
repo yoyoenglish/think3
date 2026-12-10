@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Think 3 · Unit 3 · What's in a name? — тренажёр</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --card:#ffffff; --ink:#1f2433; --muted:#6b7183;
+    --accent:#3b5bdb; --accent-soft:#e7ecff; --ok:#2f9e44; --ok-soft:#e6f6ea;
+    --bad:#e03131; --bad-soft:#fdecec; --line:#e3e6ef; --warn:#f08c00;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+  header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .head-in{max-width:900px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .title{font-weight:700;font-size:18px}
+  .title small{display:block;font-weight:500;color:var(--muted);font-size:13px}
+  .score{margin-left:auto;background:var(--accent-soft);color:var(--accent);font-weight:700;padding:6px 12px;border-radius:999px;font-size:14px}
+  nav{max-width:900px;margin:0 auto;padding:0 16px 10px;display:flex;gap:6px;overflow-x:auto}
+  nav button{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 12px;border-radius:999px;font-size:13px;cursor:pointer;white-space:nowrap}
+  nav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  nav button.done::after{content:" ✓"}
+  main{max-width:900px;margin:0 auto;padding:18px 16px 60px}
+  section{display:none}
+  section.active{display:block}
+  h2{margin:4px 0 4px;font-size:22px}
+  .lead{color:var(--muted);margin:0 0 16px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+
+  /* flashcards */
+  .set-switch{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .set-switch button{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:10px;cursor:pointer;font-size:14px}
+  .set-switch button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .fc-wrap{perspective:1200px;max-width:520px;margin:0 auto}
+  .fc{position:relative;height:280px;transform-style:preserve-3d;transition:transform .5s;cursor:pointer}
+  .fc.flipped{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 20px rgba(30,40,80,.07);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px;text-align:center}
+  .face.back{transform:rotateY(180deg)}
+  .fc-word{font-size:34px;font-weight:800;letter-spacing:.2px}
+  .fc-pos{color:var(--muted);font-size:14px;margin-top:4px}
+  .fc-hint{position:absolute;bottom:12px;color:var(--muted);font-size:12px}
+  .fc-def{font-size:19px;font-weight:600;margin-bottom:12px}
+  .fc-ex{font-size:15px;color:var(--muted);font-style:italic}
+  .snd{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;border:none;background:var(--accent-soft);color:var(--accent);font-size:20px;cursor:pointer}
+  .ru-btn{position:absolute;bottom:12px;right:12px;width:40px;height:40px;border-radius:50%;border:2px solid var(--accent);background:#fff;color:var(--accent);font-weight:800;font-size:13px;cursor:pointer}
+  .ru-btn.on{background:var(--accent);color:#fff}
+  .ru-tr{margin-top:12px;font-size:17px;font-weight:700;color:var(--accent);min-height:24px}
+  .fc-ctrl{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:16px}
+  .fc-ctrl button{border:1px solid var(--line);background:#fff;padding:9px 16px;border-radius:10px;cursor:pointer;font-size:15px}
+  .fc-count{color:var(--muted);font-size:14px;min-width:60px;text-align:center}
+
+  /* match */
+  .match{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+  .match .col{display:flex;flex-direction:column;gap:8px}
+  .m-item{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;cursor:pointer;font-size:15px;transition:.15s}
+  .m-item.word{font-weight:700}
+  .m-item.sel{border-color:var(--accent);background:var(--accent-soft)}
+  .m-item.done{border-color:var(--ok);background:var(--ok-soft);color:#2b5f36;cursor:default}
+  .m-item.shake{animation:shake .35s;border-color:var(--bad);background:var(--bad-soft)}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+  /* questions */
+  .q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+  .q-num{color:var(--muted);font-size:13px;margin-bottom:4px}
+  .q-text{font-size:17px;margin-bottom:10px}
+  .q-text .gap{display:inline-block;min-width:70px;border-bottom:2px solid var(--accent);text-align:center;color:var(--accent);font-weight:700;padding:0 4px}
+  .q-text .wrong{background:var(--bad-soft);color:var(--bad);padding:0 4px;border-radius:4px;text-decoration:line-through}
+  .opts{display:flex;flex-wrap:wrap;gap:8px}
+  .opt{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:10px;cursor:pointer;font-size:15px}
+  .opt:hover:not(:disabled){border-color:var(--accent)}
+  .opt.right{background:var(--ok-soft);border-color:var(--ok);color:#2b5f36;font-weight:700}
+  .opt.picked-wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+  .opt:disabled{cursor:default}
+  .fb{display:none;margin-top:10px;padding:10px 12px;border-radius:10px;font-size:14.5px}
+  .fb.show{display:block}
+  .fb.ok{background:var(--ok-soft);color:#24502d}
+  .fb.no{background:var(--bad-soft);color:#7a1f1f}
+  .fb b{display:block;margin-bottom:2px}
+  .type-row{display:flex;gap:8px;flex-wrap:wrap}
+  .type-row input{flex:1 1 220px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:16px}
+  .type-row input.ok{border-color:var(--ok);background:var(--ok-soft)}
+  .type-row input.no{border-color:var(--bad);background:var(--bad-soft)}
+  .type-row button{border:none;background:var(--accent);color:#fff;border-radius:10px;padding:9px 16px;font-size:15px;cursor:pointer}
+  .type-row button:disabled{background:#aab4d6;cursor:default}
+
+  /* rule */
+  .rule h3{margin:0 0 8px;font-size:17px}
+  .rule table{width:100%;border-collapse:collapse;font-size:15px}
+  .rule td,.rule th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+  .rule th{color:var(--muted);font-weight:600;font-size:13px}
+  .rule .en{font-weight:700;white-space:nowrap}
+  .rule .eg{font-style:italic;color:var(--muted)}
+  .trap{background:#fff6e5;border:1px solid #ffd8a8;border-radius:12px;padding:12px 14px;font-size:15px}
+  .trap li{margin-bottom:4px}
+
+  .sec-foot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px;flex-wrap:wrap}
+  .sec-score{color:var(--muted);font-size:14px}
+  .next{border:none;background:var(--ink);color:#fff;border-radius:10px;padding:10px 18px;font-size:15px;cursor:pointer}
+  .reset{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 14px;font-size:14px;cursor:pointer}
+
+  .result-big{font-size:46px;font-weight:800;color:var(--accent);margin:6px 0}
+  .res-row{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0;font-size:15px}
+  .res-row:last-child{border-bottom:none}
+  @media (max-width:600px){
+    .match{grid-template-columns:1fr}
+    .fc{height:300px}
+    .fc-word{font-size:28px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-in">
+    <div class="title">What's in a name? <small>Think 3 · Unit 3 · повторение перед тестом</small></div>
+    <div class="score" id="totalScore">0 / 0</div>
+  </div>
+  <nav id="nav"></nav>
+</header>
+<main id="main"></main>
+
+<script>
+/* =================== DATA =================== */
+const CARDS = {
+  brands: [
+    {w:"logo", pos:"noun", d:"a small picture or symbol that shows which company something comes from", ex:"Everybody knows the red and white Coca-Cola logo.", ru:"логотип"},
+    {w:"brand", pos:"noun", d:"the name a company gives to its goods so that people recognise them", ex:"Which brand of trainers do you usually buy?", ru:"бренд, марка"},
+    {w:"product", pos:"noun", d:"a thing that a company makes and sells", ex:"Their new product will be in the shops next month.", ru:"продукт, товар"},
+    {w:"manufacturer", pos:"noun", d:"a company that makes goods in large numbers, often in factories", ex:"Toyota is a big car manufacturer.", ru:"производитель"},
+    {w:"consumer", pos:"noun", d:"a person who buys things and uses them", ex:"Smart consumers compare prices before they buy.", ru:"потребитель, покупатель"},
+    {w:"chain", pos:"noun", d:"a group of shops, cafés or hotels with the same owner", ex:"Starbucks is a chain of coffee shops.", ru:"сеть (магазинов, кафе)"},
+    {w:"advertisement", pos:"noun", d:"a picture, short film or text that tries to make people buy something", ex:"I saw an advertisement for this phone on YouTube.", ru:"реклама, рекламное объявление"},
+    {w:"publicity", pos:"noun", d:"attention from TV, newspapers and the internet that helps people learn about something", ex:"The film got a lot of publicity before it came out.", ru:"известность, огласка, пиар"},
+    {w:"launch", pos:"verb", d:"to start selling something new for the first time", ex:"The company will launch its new game in May.", ru:"запускать (продукт), выпускать на рынок"}
+  ],
+  names: [
+    {w:"a stage name", pos:"expression", d:"what an actor or singer is called by the public instead of their real one", ex:"Lady Gaga is a stage name. Her real one is Stefani.", ru:"сценический псевдоним"},
+    {w:"call somebody names", pos:"expression", d:"to say rude and unkind words to a person", ex:"Stop calling your brother names!", ru:"обзывать кого-то"},
+    {w:"you name it", pos:"expression", d:"anything you can think of; everything", ex:"Pizza, sushi, burgers — you name it, he eats it.", ru:"что угодно, всё что только можно"},
+    {w:"what's-his-name / what's-her-name", pos:"expression", d:"what you say when you can't remember who someone is", ex:"I met what's-her-name from your class yesterday.", ru:"как-его(её)-там"},
+    {w:"name (something)", pos:"verb", d:"to choose what a person or thing will be called", ex:"They named their dog Max.", ru:"называть, давать имя/название"},
+    {w:"the name of the game", pos:"expression", d:"the most important thing in a situation", ex:"In tennis, speed is the name of the game.", ru:"самое главное, суть дела"},
+    {w:"make a name for yourself", pos:"expression", d:"to become famous or respected because of what you do", ex:"She made a name for herself as a young designer.", ru:"сделать себе имя, прославиться"},
+    {w:"big names", pos:"expression", d:"very famous people or companies", ex:"Big names like Nike spend millions on adverts.", ru:"громкие имена, известные бренды"}
+  ]
+};
+
+const MATCH = CARDS.brands.map(c => ({w:c.w, d:c.d, ru:c.ru}));
+
+/* Each question: t = text with ___ for the gap (or {x} for a wrong part), o = options, a = index of answer, e = Russian comment */
+const SECTIONS = [
+  {id:"cards", nav:"Карточки", type:"cards"},
+  {id:"match", nav:"1. Слова ↔ значения", type:"match",
+    title:"1. Соедини слово и значение",
+    lead:"Нажми на слово, потом на его объяснение."},
+  {id:"vocab", nav:"2. Бренды в контексте", type:"mc",
+    title:"2. Выбери подходящее слово",
+    lead:"Слова про бренды и рекламу в новых предложениях.",
+    items:[
+      {t:"The famous bitten apple ___ helps everyone recognise this company.", o:["logo","chain","consumer"], a:0, e:"logo — логотип, картинка-символ компании. Надкушенное яблоко — логотип Apple."},
+      {t:"McDonald's is a huge ___ of fast-food restaurants.", o:["product","chain","brand"], a:1, e:"chain of restaurants/shops — сеть ресторанов или магазинов с одним владельцем."},
+      {t:"Samsung is a big ___ of phones and TVs.", o:["consumer","manufacturer","advertisement"], a:1, e:"manufacturer — производитель, компания, которая делает товары. Consumer — тот, кто покупает."},
+      {t:"Next month the company will ___ its new smartwatch.", o:["launch","name","advertise for"], a:0, e:"launch a product — запустить новый продукт, начать продавать его впервые."},
+      {t:"I saw an ___ for this cereal on TV last night.", o:["publicity","advertisement","logo"], a:1, e:"an advertisement — конкретная реклама (ролик, плакат). Обрати внимание на артикль an. Publicity — неисчисляемое: «известность, огласка»."},
+      {t:"Smart ___ always compare prices before they buy something.", o:["manufacturers","consumers","chains"], a:1, e:"consumers — покупатели, потребители: они покупают и пользуются товарами."},
+      {t:"Getting good ___ in newspapers can really help a small business.", o:["publicity","product","chain"], a:0, e:"publicity — внимание СМИ, огласка, пиар. Слово неисчисляемое: без a/an."},
+      {t:"Which ___ of jeans do you like best — Levi's or Wrangler?", o:["brand","manufacturer","logo"], a:0, e:"brand — марка, бренд. Levi's и Wrangler — бренды джинсов."},
+      {t:"This ___ is cheap, but the quality is excellent.", o:["product","consumer","publicity"], a:0, e:"product — товар, то, что сделано для продажи."}
+    ]},
+  {id:"names", nav:"3. Выражения с name", type:"mc",
+    title:"3. Выражения с name",
+    lead:"Вспомни устойчивые выражения со словом name.",
+    items:[
+      {t:"Elton John is a ___ name. His real name is Reginald Dwight.", o:["stage","big","call"], a:0, e:"stage name — сценический псевдоним: имя для публики вместо настоящего."},
+      {t:"Stop calling your sister ___! It isn't nice.", o:["name","names","naming"], a:1, e:"call somebody names — обзывать кого-то. Всегда во множественном числе: names."},
+      {t:"Pizza, pasta, sushi — you name ___, he eats it.", o:["them","that","it"], a:2, e:"you name it — «что угодно, всё что можно назвать». Всегда с it."},
+      {t:"I saw what's-___-name from your class at the cinema — you know, the tall girl.", o:["her","she","his"], a:0, e:"Про девушку — what's-her-name, про парня — what's-his-name. Так говорят, когда забыли имя."},
+      {t:"In football, speed is the name of the ___.", o:["play","game","match"], a:1, e:"the name of the game — самое главное в ситуации. Только game, без замен."},
+      {t:"She made a name for ___ as a young fashion designer.", o:["her","she","herself"], a:2, e:"make a name for yourself/herself/himself — сделать себе имя. Нужно возвратное местоимение."},
+      {t:"Big ___ like Nike and Adidas spend millions on adverts.", o:["names","calls","stages"], a:0, e:"big names — громкие имена, известные компании или люди."},
+      {t:"They've got a new kitten, but they haven't ___ it yet.", o:["called names","named","name"], a:1, e:"name (verb) — дать имя. Present Perfect: haven't named. «Called names» значило бы «обзывали»!"}
+    ]},
+  {id:"rule", nav:"Правило", type:"rule"},
+  {id:"advice", nav:"4. should / ought to / had better", type:"mc",
+    title:"4. Совет: should, ought to, had better",
+    lead:"Выбери правильный вариант.",
+    items:[
+      {t:"It's freezing outside. You ___ take a warm coat.", o:["should","shouldn't","ought"], a:0, e:"Совет «сделай»: should + глагол без to. «Ought» без to не употребляется."},
+      {t:"You ___ eat so many sweets — they're bad for your teeth.", o:["should","ought to","shouldn't"], a:2, e:"Совет «не делай»: shouldn't + глагол. Сладкое вредно → не стоит."},
+      {t:"We ought ___ leave now — the film starts at seven.", o:["to","—","be"], a:0, e:"ought — единственный модальный «совета» с частицей to: ought to leave."},
+      {t:"You ___ spend all your money on clothes. Save some!", o:["ought not to","ought to not","don't ought to"], a:0, e:"Отрицание: ought not to + глагол. Not ставится сразу после ought."},
+      {t:"You'd better ___ late again, or the teacher will be angry.", o:["don't be","not be","not to be"], a:1, e:"had better not + глагол без to: 'd better not be. Никаких don't и to."},
+      {t:"She ___ better call her mum. She's very worried.", o:["had","has","would"], a:0, e:"Конструкция всегда had better (сокращённо 'd better), даже в настоящем времени и с she."},
+      {t:"If you want people to remember your brand, you should ___ a simple logo.", o:["to create","create","creating"], a:1, e:"После should — глагол в начальной форме без to: should create."},
+      {t:"It's 11 p.m. and you've got an exam tomorrow. You ___ go to bed now!", o:["'d better","'d better not","shouldn't"], a:0, e:"Сильный совет с предупреждением (иначе будут последствия) → 'd better go."}
+    ]},
+  {id:"hadbetter", nav:"5. had better (not) — впиши", type:"type",
+    title:"5. Впиши had better / had better not + глагол",
+    lead:"Можно писать полностью (had better) или кратко ('d better). Подумай, нужен ли not.",
+    items:[
+      {t:"It's going to rain. You ___ (take) an umbrella.", v:"take", neg:false, e:"Будет дождь → совет взять зонт: you'd better take."},
+      {t:"The doors close at 8. We ___ (be) late for the concert.", v:"be", neg:true, e:"Двери закроются → опаздывать нельзя: we'd better not be late."},
+      {t:"Mia broke the vase. She ___ (tell) her parents the truth.", v:"tell", neg:false, e:"Лучше сказать правду: she'd better tell."},
+      {t:"Don't go near that dog. You ___ (touch) it — it bites!", v:"touch", neg:true, e:"Собака кусается → предупреждение: you'd better not touch it."},
+      {t:"I've got an early flight. I ___ (go) to bed now.", v:"go", neg:false, e:"Ранний рейс → лучше лечь спать: I'd better go."},
+      {t:"It's only the first day of the holiday. They ___ (spend) all their money at once.", v:"spend", neg:true, e:"Отпуск только начался → лучше не тратить всё: they'd better not spend."}
+    ]},
+  {id:"oblig", nav:"6. must / have to / can…", type:"mc",
+    title:"6. Обязанность, разрешение, запрет",
+    lead:"must, have to, don't have to, mustn't, can, can't.",
+    items:[
+      {t:"At our school we ___ wear a uniform. It's the rule.", o:["have to","don't have to","can"], a:0, e:"Это правило школы, обязанность → have to."},
+      {t:"Tomorrow is Saturday, so I ___ get up early. Great!", o:["mustn't","don't have to","can't"], a:1, e:"Нет необходимости, но и не запрещено → don't have to. Mustn't значило бы «запрещено вставать рано»."},
+      {t:"You ___ use your phone during the exam. It's against the rules.", o:["don't have to","mustn't","have to"], a:1, e:"Запрет → mustn't. Don't have to = «не обязательно», это совсем другое."},
+      {t:"You ___ borrow my bike if you want. I'm not using it today.", o:["can","must","mustn't"], a:0, e:"Разрешение → can."},
+      {t:"Sorry, I ___ come to your party — I'm visiting my grandparents.", o:["can't","mustn't","don't have to"], a:0, e:"Невозможно из-за обстоятельств → can't. Mustn't — это запрет по правилам, здесь никто не запрещает."},
+      {t:"I ___ remember to buy milk on the way home!", o:["must","can","don't have to"], a:0, e:"Говорящий сам себе напоминает, внутренняя обязанность → must."},
+      {t:"Students ___ bring lunch. The school gives free meals.", o:["have to","mustn't","don't have to"], a:2, e:"Обед дают бесплатно → приносить не нужно: don't have to."},
+      {t:"My mum ___ work on Sundays, so she's always free at the weekend.", o:["don't have to","doesn't have to","mustn't"], a:1, e:"She/he/it → doesn't have to. Не путай с don't."},
+      {t:"Look at the sign: \"Danger! No swimming!\" You ___ swim here.", o:["don't have to","have to","mustn't"], a:2, e:"Табличка-запрет → mustn't (можно также can't)."},
+      {t:"There are lots of free seats. We ___ sit anywhere we like.", o:["can","can't","must"], a:0, e:"Можно, разрешено → can."}
+    ]},
+  {id:"mustnt", nav:"7. mustn't или don't have to?", type:"mc",
+    title:"7. Главная ловушка: mustn't или don't have to?",
+    lead:"mustn't = нельзя, запрещено. don't have to = не обязательно, можно не делать.",
+    items:[
+      {t:"You ___ shout in the library.", o:["mustn't","don't have to"], a:0, e:"В библиотеке кричать запрещено → mustn't."},
+      {t:"You ___ pay — the museum is free on Sundays.", o:["mustn't","don't have to"], a:1, e:"Платить не нужно, но никто не запрещает → don't have to."},
+      {t:"You ___ tell anyone my password!", o:["mustn't","don't have to"], a:0, e:"Строгий запрет → mustn't."},
+      {t:"We ___ cook tonight — Dad is bringing pizza.", o:["mustn't","don't have to"], a:1, e:"Готовить не обязательно → don't have to."},
+      {t:"Drivers ___ use their phones while driving.", o:["mustn't","don't have to"], a:0, e:"Это запрещено законом → mustn't."},
+      {t:"You ___ come with me if you're tired.", o:["mustn't","don't have to"], a:1, e:"Не обязательно идти, выбор за тобой → don't have to."},
+      {t:"You ___ forget your passport — you can't fly without it!", o:["mustn't","don't have to"], a:0, e:"Забыть паспорт никак нельзя → mustn't."},
+      {t:"Children ___ go to school in July.", o:["mustn't","don't have to"], a:1, e:"Летом в школу ходить не нужно, но это не запрет → don't have to."}
+    ]},
+  {id:"replies", nav:"8. Ситуация → ответ", type:"mc",
+    title:"8. Выбери лучший ответ",
+    lead:"Прочитай реплику и выбери подходящий ответ.",
+    items:[
+      {t:"\"I've had a terrible toothache since morning.\"", o:["You should see a dentist.","You don't have to see a dentist.","You mustn't see a dentist."], a:0, e:"Логичный совет → should see a dentist."},
+      {t:"\"Do I have to bring anything to the party?\"", o:["No, you mustn't.","No, you don't have to.","Yes, you'd better not."], a:1, e:"На вопрос Do I have to…? отрицательный ответ: No, you don't have to (не обязательно). Mustn't было бы запретом."},
+      {t:"\"I always feel tired in the morning.\"", o:["You ought to go to bed earlier.","You ought go to bed earlier.","You'd better not to sleep."], a:0, e:"ought to + глагол: You ought to go. В других вариантах ошибки в форме."},
+      {t:"\"My little brother wants to play with my new tablet.\"", o:["He'd better be careful with it.","He'd better to be careful with it.","He better careful with it."], a:0, e:"had better + глагол без to: He'd better be careful."},
+      {t:"\"I want to make a name for myself as a blogger.\"", o:["You should post interesting videos regularly.","You mustn't post videos.","You don't have to post anything."], a:0, e:"Совет, как стать известным → should + глагол."},
+      {t:"\"Can I use your pen for a moment?\"", o:["Yes, you must.","Sure, you can.","No, you don't have to."], a:1, e:"Ответ на просьбу о разрешении → Sure, you can."}
+    ]},
+  {id:"errors", nav:"9. Найди ошибку", type:"mc",
+    title:"9. Исправь ошибку",
+    lead:"Зачёркнутая часть — ошибка. Выбери правильную замену.",
+    items:[
+      {t:"You {don't have to} smoke in the hospital. It's not allowed.", o:["mustn't","can","should"], a:0, e:"«Not allowed» = запрет → mustn't. Don't have to = «не обязательно»."},
+      {t:"You {should to} apologise to her.", o:["should","ought","must to"], a:0, e:"После should частица to не нужна: should apologise."},
+      {t:"He {musts} finish the report today.", o:["must","has must","must to"], a:0, e:"Модальные глаголы не меняются по лицам: he must, без -s."},
+      {t:"We {had better to} hurry, or we'll miss the bus.", o:["had better","have better","had better not to"], a:0, e:"had better + глагол без to: We had better hurry."},
+      {t:"You {mustn't} come if you don't want to. It's not compulsory.", o:["don't have to","can't","shouldn't to"], a:0, e:"«Not compulsory» = не обязательно → don't have to."},
+      {t:"She {don't have to} wear a uniform at her new school.", o:["doesn't have to","don't has to","mustn't to"], a:0, e:"С she — doesn't have to. Have остаётся в начальной форме."},
+      {t:"You {ought not} take photos in the museum.", o:["ought not to","oughtn't","not ought to"], a:0, e:"Полная форма отрицания: ought not to + глагол."},
+      {t:"{Can I to} use your laptop?", o:["Can I","Do I can","Can to I"], a:0, e:"После can — глагол без to: Can I use…?"}
+    ]},
+  {id:"result", nav:"Итог", type:"result"}
+];
+
+/* =================== STATE =================== */
+const state = {}; // per section: {answered:n, correct:n, total:n}
+function secState(id){ return state[id] || (state[id] = {answered:0, correct:0}); }
+function totalOf(sec){
+  if(sec.type==="match") return MATCH.length;
+  if(sec.items) return sec.items.length;
+  return 0;
+}
+const SCORED = SECTIONS.filter(s => ["mc","type","match"].includes(s.type));
+
+function updateScore(){
+  let c=0,t=0;
+  SCORED.forEach(s=>{ c+=secState(s.id).correct; t+=totalOf(s); });
+  document.getElementById("totalScore").textContent = `${c} / ${t}`;
+  SCORED.forEach(s=>{
+    const b=document.querySelector(`nav button[data-id="${s.id}"]`);
+    if(b) b.classList.toggle("done", secState(s.id).answered===totalOf(s));
+    const ss=document.getElementById("ss-"+s.id);
+    if(ss) ss.textContent = `Правильно: ${secState(s.id).correct} из ${totalOf(s)}`;
+  });
+  renderResult();
+}
+
+/* =================== AUDIO =================== */
+let enVoice=null;
+function pickVoice(){
+  const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+  enVoice = vs.find(v=>/en[-_]GB/i.test(v.lang)) || vs.find(v=>/^en/i.test(v.lang)) || null;
+}
+if(window.speechSynthesis){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(text){
+  if(!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/\(something\)|\//g," ").replace(/\s+/g," "));
+  u.lang = enVoice ? enVoice.lang : "en-GB";
+  if(enVoice) u.voice = enVoice;
+  u.rate = 0.9;
+  speechSynthesis.speak(u);
+}
+
+/* =================== HELPERS =================== */
+function el(tag, attrs={}, html=""){
+  const e=document.createElement(tag);
+  for(const k in attrs){ if(k==="class") e.className=attrs[k]; else e.setAttribute(k,attrs[k]); }
+  if(html) e.innerHTML=html;
+  return e;
+}
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function fmtQ(t){
+  return esc(t).replace("___",'<span class="gap">&nbsp;?&nbsp;</span>').replace(/\{(.+?)\}/,'<span class="wrong">$1</span>');
+}
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function feedback(box, ok, text, extra=""){
+  box.className = "fb show " + (ok?"ok":"no");
+  box.innerHTML = `<b>${ok?"Верно!":"Не совсем."}</b>${extra}${text}`;
+}
+function sectionFoot(sec){
+  const f=el("div",{class:"sec-foot"});
+  f.appendChild(el("span",{class:"sec-score",id:"ss-"+sec.id},""));
+  const right=el("div",{style:"display:flex;gap:8px"});
+  const r=el("button",{class:"reset"},"Заново");
+  r.onclick=()=>{ state[sec.id]={answered:0,correct:0}; buildSection(sec); updateScore(); };
+  right.appendChild(r);
+  const idx=SECTIONS.indexOf(sec);
+  if(idx<SECTIONS.length-1){
+    const n=el("button",{class:"next"},"Дальше →");
+    n.onclick=()=>show(SECTIONS[idx+1].id);
+    right.appendChild(n);
+  }
+  f.appendChild(right);
+  return f;
+}
+
+/* =================== BUILDERS =================== */
+function buildCards(root){
+  root.innerHTML="";
+  root.appendChild(el("h2",{},"Карточки"));
+  root.appendChild(el("p",{class:"lead"},"Нажми на карточку, чтобы перевернуть. 🔊 — послушать, RU — перевод на обороте."));
+  const sw=el("div",{class:"set-switch"});
+  const b1=el("button",{class:"active"},"Бренды и реклама");
+  const b2=el("button",{},"Выражения с name");
+  sw.append(b1,b2); root.appendChild(sw);
+  const wrap=el("div",{class:"fc-wrap"});
+  const fc=el("div",{class:"fc"});
+  const front=el("div",{class:"face front"});
+  const back=el("div",{class:"face back"});
+  fc.append(front,back); wrap.appendChild(fc); root.appendChild(wrap);
+  const ctrl=el("div",{class:"fc-ctrl"});
+  const prev=el("button",{},"←"); const cnt=el("span",{class:"fc-count"}); const next=el("button",{},"→");
+  ctrl.append(prev,cnt,next); root.appendChild(ctrl);
+  let set="brands", i=0;
+  function render(){
+    const c=CARDS[set][i];
+    fc.classList.remove("flipped");
+    front.innerHTML=`<button class="snd" title="Послушать">🔊</button><div class="fc-word">${esc(c.w)}</div><div class="fc-pos">${c.pos}</div><div class="fc-hint">нажми, чтобы перевернуть</div>`;
+    back.innerHTML=`<button class="snd" title="Послушать">🔊</button><div class="fc-def">${esc(c.d)}</div><div class="fc-ex">${esc(c.ex)}</div><div class="ru-tr"></div><button class="ru-btn" title="Перевод">RU</button>`;
+    front.querySelector(".snd").onclick=e=>{e.stopPropagation();speak(c.w);};
+    back.querySelector(".snd").onclick=e=>{e.stopPropagation();speak(c.w+". "+c.ex);};
+    const rb=back.querySelector(".ru-btn"), rt=back.querySelector(".ru-tr");
+    rb.onclick=e=>{e.stopPropagation(); const on=rb.classList.toggle("on"); rt.textContent=on?c.ru:"";};
+    cnt.textContent=`${i+1} / ${CARDS[set].length}`;
+  }
+  fc.onclick=()=>fc.classList.toggle("flipped");
+  prev.onclick=()=>{ i=(i-1+CARDS[set].length)%CARDS[set].length; render(); };
+  next.onclick=()=>{ i=(i+1)%CARDS[set].length; render(); };
+  b1.onclick=()=>{ set="brands"; i=0; b1.classList.add("active"); b2.classList.remove("active"); render(); };
+  b2.onclick=()=>{ set="names"; i=0; b2.classList.add("active"); b1.classList.remove("active"); render(); };
+  render();
+  const f=el("div",{class:"sec-foot"}); f.appendChild(el("span"));
+  const n=el("button",{class:"next"},"К упражнениям →"); n.onclick=()=>show("match"); f.appendChild(n);
+  root.appendChild(f);
+}
+
+function buildMatch(sec, root){
+  root.innerHTML="";
+  root.appendChild(el("h2",{},sec.title));
+  root.appendChild(el("p",{class:"lead"},sec.lead));
+  const m=el("div",{class:"match"});
+  const cw=el("div",{class:"col"}), cd=el("div",{class:"col"});
+  m.append(cw,cd); root.appendChild(m);
+  const fb=el("div",{class:"fb"}); root.appendChild(fb);
+  const st=secState(sec.id);
+  const tried=new Set();
+  let selW=null;
+  shuffle(MATCH).forEach(x=>{
+    const b=el("div",{class:"m-item word"},esc(x.w)); b.dataset.w=x.w;
+    b.onclick=()=>{ if(b.classList.contains("done")) return; cw.querySelectorAll(".sel").forEach(n=>n.classList.remove("sel")); b.classList.add("sel"); selW=x.w; speak(x.w); };
+    cw.appendChild(b);
+  });
+  shuffle(MATCH).forEach(x=>{
+    const d=el("div",{class:"m-item"},esc(x.d)); d.dataset.w=x.w;
+    d.onclick=()=>{
+      if(d.classList.contains("done")||!selW) return;
+      const wb=cw.querySelector(`[data-w="${CSS.escape(selW)}"]`);
+      if(x.w===selW){
+        d.classList.add("done"); wb.classList.add("done"); wb.classList.remove("sel");
+        st.answered++; if(!tried.has(selW)) st.correct++;
+        feedback(fb,true,`<b style="display:inline">${esc(x.w)}</b> — ${x.ru}.`);
+        selW=null; updateScore();
+      } else {
+        tried.add(selW);
+        d.classList.add("shake"); setTimeout(()=>d.classList.remove("shake"),400);
+        const real=MATCH.find(z=>z.w===selW);
+        feedback(fb,false,`Это объяснение не подходит к слову <b style="display:inline">${esc(selW)}</b>. Подсказка: ${esc(selW)} — это «${real.ru}». Поищи объяснение с таким смыслом.`);
+      }
+    };
+    cd.appendChild(d);
+  });
+  root.appendChild(sectionFoot(sec));
+}
+
+function buildMC(sec, root){
+  root.innerHTML="";
+  root.appendChild(el("h2",{},sec.title));
+  root.appendChild(el("p",{class:"lead"},sec.lead));
+  const st=secState(sec.id);
+  sec.items.forEach((it,qi)=>{
+    const q=el("div",{class:"q"});
+    q.appendChild(el("div",{class:"q-num"},`${qi+1} / ${sec.items.length}`));
+    q.appendChild(el("div",{class:"q-text"},fmtQ(it.t)));
+    const opts=el("div",{class:"opts"}); q.appendChild(opts);
+    const fb=el("div",{class:"fb"}); q.appendChild(fb);
+    const order=shuffle(it.o.map((o,i)=>i));
+    order.forEach(oi=>{
+      const b=el("button",{class:"opt"},esc(it.o[oi]));
+      b.onclick=()=>{
+        opts.querySelectorAll("button").forEach(x=>x.disabled=true);
+        const ok = oi===it.a;
+        st.answered++; if(ok) st.correct++;
+        b.classList.add(ok?"right":"picked-wrong");
+        if(!ok){ [...opts.children].find(x=>x.textContent===it.o[it.a]).classList.add("right"); }
+        const gap=q.querySelector(".gap"); if(gap){ gap.textContent=it.o[it.a]; }
+        const wr=q.querySelector(".wrong"); if(wr){ wr.insertAdjacentHTML("afterend",` <span class="gap">${esc(it.o[it.a])}</span>`); }
+        feedback(fb, ok, it.e, ok?"":`Правильно: <i>${esc(it.o[it.a])}</i>. `);
+        updateScore();
+      };
+      opts.appendChild(b);
+    });
+    root.appendChild(q);
+  });
+  root.appendChild(sectionFoot(sec));
+}
+
+function norm(s){
+  return s.toLowerCase().replace(/[’‘`´]/g,"'").replace(/[.!?,]/g,"").replace(/\s+/g," ").trim();
+}
+function accepted(it){
+  const core = (it.neg?"better not ":"better ") + it.v;
+  return ["had "+core, "'d "+core, "d "+core];
+}
+function buildType(sec, root){
+  root.innerHTML="";
+  root.appendChild(el("h2",{},sec.title));
+  root.appendChild(el("p",{class:"lead"},sec.lead));
+  const st=secState(sec.id);
+  sec.items.forEach((it,qi)=>{
+    const q=el("div",{class:"q"});
+    q.appendChild(el("div",{class:"q-num"},`${qi+1} / ${sec.items.length}`));
+    q.appendChild(el("div",{class:"q-text"},fmtQ(it.t)));
+    const row=el("div",{class:"type-row"});
+    const inp=el("input",{type:"text",placeholder:"had better … / 'd better …",autocomplete:"off",autocapitalize:"off",spellcheck:"false"});
+    const btn=el("button",{},"Проверить");
+    row.append(inp,btn); q.appendChild(row);
+    const fb=el("div",{class:"fb"}); q.appendChild(fb);
+    const check=()=>{
+      if(btn.disabled) return;
+      const v=norm(inp.value); if(!v){ inp.focus(); return; }
+      const ok=accepted(it).includes(v);
+      inp.disabled=true; btn.disabled=true;
+      inp.classList.add(ok?"ok":"no");
+      st.answered++; if(ok) st.correct++;
+      const right=`'d ${it.neg?"better not":"better"} ${it.v}`;
+      const gap=q.querySelector(".gap"); if(gap) gap.textContent=right;
+      let hint="";
+      if(!ok){
+        if(/\bto\b/.test(v)) hint+="После had better частица to не нужна. ";
+        if(/don'?t|didn'?t/.test(v)) hint+="Отрицание — просто not после better, без don't. ";
+        else if(it.neg && !/not/.test(v)) hint+="Здесь по смыслу нужно предупреждение «лучше не…» → not. ";
+        else if(!it.neg && /not/.test(v)) hint+="Здесь по смыслу совет «лучше сделай», not не нужен. ";
+        if(/have better|has better/.test(v)) hint+="Всегда had better, даже в настоящем времени. ";
+        hint += `Правильно: <i>${esc(right)}</i> (= had ${it.neg?"better not":"better"} ${it.v}). `;
+      }
+      feedback(fb, ok, it.e, hint);
+      updateScore();
+    };
+    btn.onclick=check;
+    inp.addEventListener("keydown",e=>{ if(e.key==="Enter") check(); });
+    root.appendChild(q);
+  });
+  root.appendChild(sectionFoot(sec));
+}
+
+function buildRule(root){
+  root.innerHTML=`
+  <h2>Правило: модальные глаголы</h2>
+  <p class="lead">Коротко вспоминаем грамматику юнита перед упражнениями.</p>
+  <div class="panel rule">
+    <h3>Совет</h3>
+    <table>
+      <tr><th>Форма</th><th>Значение</th><th>Пример</th></tr>
+      <tr><td class="en">should / shouldn't + V</td><td>стоит / не стоит</td><td class="eg">You should drink more water.</td></tr>
+      <tr><td class="en">ought to / ought not to + V</td><td>то же, что should, чуть формальнее</td><td class="eg">You ought to call him.</td></tr>
+      <tr><td class="en">had better ('d better) + V<br>had better not + V</td><td>сильный совет-предупреждение: «лучше сделай, а то…»</td><td class="eg">You'd better hurry, or you'll miss the bus.</td></tr>
+    </table>
+  </div>
+  <div class="panel rule">
+    <h3>Обязанность, разрешение, запрет</h3>
+    <table>
+      <tr><th>Форма</th><th>Значение</th><th>Пример</th></tr>
+      <tr><td class="en">must + V</td><td>должен (решение говорящего, строгие правила)</td><td class="eg">I must call Grandma tonight.</td></tr>
+      <tr><td class="en">have to / has to + V</td><td>должен, приходится (так требуют обстоятельства, правила)</td><td class="eg">We have to wear a uniform.</td></tr>
+      <tr><td class="en">don't / doesn't have to + V</td><td>не обязательно, можно не делать</td><td class="eg">You don't have to come.</td></tr>
+      <tr><td class="en">mustn't + V</td><td>нельзя, запрещено</td><td class="eg">You mustn't run in the corridor.</td></tr>
+      <tr><td class="en">can + V</td><td>можно (разрешение), есть возможность</td><td class="eg">You can sit here.</td></tr>
+      <tr><td class="en">can't + V</td><td>нельзя / невозможно</td><td class="eg">We can't park here — it's full.</td></tr>
+    </table>
+  </div>
+  <div class="trap">
+    <b>⚠️ Частые ошибки на тесте</b>
+    <ul>
+      <li><b>mustn't ≠ don't have to.</b> mustn't — запрещено; don't have to — не обязательно.</li>
+      <li>После should, must, can, had better — глагол <b>без to</b>: <s>should to go</s> → should go.</li>
+      <li>Только <b>ought to</b> и <b>have to</b> идут с to.</li>
+      <li>Всегда <b>had</b> better, не <s>have better</s>; отрицание — <b>had better not</b>, не <s>don't</s>.</li>
+      <li>Модальные не меняются по лицам: he <b>must</b>, не <s>musts</s>. Но he <b>has to</b> / he <b>doesn't have to</b>.</li>
+    </ul>
+  </div>`;
+  const f=el("div",{class:"sec-foot"}); f.appendChild(el("span"));
+  const n=el("button",{class:"next"},"К упражнениям →"); n.onclick=()=>show("advice"); f.appendChild(n);
+  root.appendChild(f);
+}
+
+function renderResult(){
+  const root=document.getElementById("sec-result"); if(!root) return;
+  let c=0,t=0,a=0; const rows=[];
+  SCORED.forEach(s=>{ const st=secState(s.id); c+=st.correct; t+=totalOf(s); a+=st.answered;
+    rows.push(`<div class="res-row"><span>${esc(s.title)}</span><b>${st.correct} / ${totalOf(s)}</b></div>`); });
+  const pct = t? Math.round(c/t*100):0;
+  let msg;
+  if(a<t) msg="Ещё не все задания выполнены — вернись к разделам без ✓ в меню.";
+  else if(pct>=85) msg="Отлично! Ты готов к тесту.";
+  else if(pct>=65) msg="Хорошо! Перечитай правило и повтори разделы, где были ошибки.";
+  else msg="Стоит повторить: открой «Правило», потом нажми «Заново» в разделах с ошибками.";
+  root.innerHTML=`<h2>Итог</h2>
+    <div class="panel" style="text-align:center"><div class="result-big">${c} / ${t}</div><div>${pct}% · ${msg}</div></div>
+    <div class="panel">${rows.join("")}</div>`;
+}
+
+/* =================== NAV =================== */
+function buildSection(sec){
+  const root=document.getElementById("sec-"+sec.id);
+  if(sec.type==="cards") buildCards(root);
+  else if(sec.type==="match") buildMatch(sec,root);
+  else if(sec.type==="mc") buildMC(sec,root);
+  else if(sec.type==="type") buildType(sec,root);
+  else if(sec.type==="rule") buildRule(root);
+  else if(sec.type==="result") renderResult();
+}
+function show(id){
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("active",s.id==="sec-"+id));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.id===id));
+  const nb=document.querySelector(`nav button[data-id="${id}"]`); if(nb) nb.scrollIntoView({inline:"center",block:"nearest"});
+  window.scrollTo({top:0});
+}
+(function init(){
+  const nav=document.getElementById("nav"), main=document.getElementById("main");
+  SECTIONS.forEach(sec=>{
+    const b=el("button",{"data-id":sec.id},sec.nav); b.onclick=()=>show(sec.id); nav.appendChild(b);
+    main.appendChild(el("section",{id:"sec-"+sec.id}));
+    buildSection(sec);
+  });
+  show("cards"); updateScore();
+})();
+</script>
+</body>
+</html>
